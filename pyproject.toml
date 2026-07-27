@@ -49,6 +49,9 @@ ai-cli = "ai_cli.main:entry"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-v --cov=ai_cli --cov-report=term-missing"
+markers = [
+    "integration: marks tests as integration tests (requires API keys)",
+]
 
 [tool.mypy]
 python_version = "3.11"
