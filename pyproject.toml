@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-cli"
@@ -43,16 +43,12 @@ dev = [
 ]
 
 [project.scripts]
-ai-cli = "src.main:entry"
-
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["src*"]
+ai-cli = "ai_cli.main:entry"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "-v --cov=src --cov-report=term-missing"
+addopts = "-v --cov=ai_cli --cov-report=term-missing"
 
 [tool.mypy]
 python_version = "3.11"

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..entities.message import Message, Role
 from ..entities.conversation import Conversation
-from ..ports.llm_provider import LLMProvider
+from ..entities.message import Message, Role
 from ..ports.conversation_repository import ConversationRepository
+from ..ports.llm_provider import LLMProvider
 
 
 class ChatUseCase:

@@ -93,7 +93,7 @@ Once in the chat, the assistant can use these tools:
 ## Project Structure
 
 ```
-src/
+ai_cli/
 ├── domain/          # Enterprise business rules
 │   ├── entities/    # Core data structures
 │   ├── ports/       # Interface abstractions
@@ -116,16 +116,16 @@ src/
 pip install -e ".[dev]"
 
 # Lint
-ruff check src/
+ruff check ai_cli/
 
 # Type check
-mypy src/
+mypy ai_cli/
 
 # Test
 pytest
 
 # Test with coverage
-pytest --cov=src --cov-report=html
+pytest --cov=ai_cli --cov-report=html
 ```
 
 ## License

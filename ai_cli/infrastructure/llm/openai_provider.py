@@ -4,7 +4,7 @@ from typing import Any
 
 from openai import OpenAI
 
-from ...domain.entities.message import Message, Role
+from ...domain.entities.message import Message
 from ...domain.entities.tool_call import ToolCall
 from ...domain.ports.llm_provider import LLMProvider
 

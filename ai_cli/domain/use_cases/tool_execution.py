@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
-
 from ..entities.tool_call import ToolCall
 from ..ports.tool import Tool
 

@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
-from typing import Any
 
 from ...domain.entities.conversation import Conversation
 from ...domain.ports.conversation_repository import ConversationRepository
@@ -31,7 +29,7 @@ class JSONHistoryStore(ConversationRepository):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             return Conversation.from_dict(data)
-        except (json.JSONDecodeError, KeyError) as e:
+        except (json.JSONDecodeError, KeyError):
             return None
 
     def list_ids(self) -> list[str]:

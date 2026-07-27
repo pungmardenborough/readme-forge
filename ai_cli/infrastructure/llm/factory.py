@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from ...domain.ports.llm_provider import LLMProvider
 from ..config.settings import Settings
-from .openai_provider import OpenAIProvider
 from .anthropic_provider import AnthropicProvider
 from .gemini_provider import GeminiProvider
+from .openai_provider import OpenAIProvider
 
 
 def create_provider(settings: Settings) -> LLMProvider:
