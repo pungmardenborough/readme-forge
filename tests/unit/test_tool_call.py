@@ -15,3 +15,14 @@ def test_tool_call_roundtrip():
     assert restored.id == "c1"
     assert restored.name == "bash"
     assert restored.arguments["command"] == "ls"
+
+
+def test_tool_call_native_default():
+    tc = ToolCall(id="c1", name="test", arguments={})
+    assert tc.native is None
+
+
+def test_tool_call_native_not_serialized():
+    tc = ToolCall(id="c1", name="test", arguments={}, native={"secret": "data"})
+    d = tc.to_dict()
+    assert "native" not in d

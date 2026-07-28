@@ -33,7 +33,8 @@ class Message:
         if self.tool_name:
             d["tool_name"] = self.tool_name
         if self.metadata:
-            d["metadata"] = self.metadata
+            # ponytail: _-prefixed keys hold provider-native objects that aren't JSON-serializable
+            d["metadata"] = {k: v for k, v in self.metadata.items() if not k.startswith("_")}
         return d
 
     @classmethod

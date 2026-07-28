@@ -24,3 +24,15 @@ def test_message_from_dict_roundtrip():
     assert restored.content == "result"
     assert restored.tool_call_id == "call_1"
     assert restored.tool_name == "read"
+
+
+def test_message_to_dict_excludes_private_metadata():
+    msg = Message(role=Role.ASSISTANT, content="hi", metadata={
+        "key": "val",
+        "_native": "should not appear",
+        "_other": "also excluded",
+    })
+    d = msg.to_dict()
+    assert d["metadata"]["key"] == "val"
+    assert "_native" not in d["metadata"]
+    assert "_other" not in d["metadata"]

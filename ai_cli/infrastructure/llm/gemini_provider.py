@@ -22,8 +22,26 @@ class GeminiProvider(LLMProvider):
         tools: list[dict[str, Any]] | None = None,
         **kwargs: Any,
     ) -> tuple[str, list[ToolCall] | None]:
-        gemini_messages = [_to_gemini_message(m) for m in messages if m.role != Role.SYSTEM]
         system_instruction = _get_system_instruction(messages)
+
+        gemini_messages = []
+        for m in messages:
+            if m.role == Role.SYSTEM:
+                continue
+            native = m.metadata.get("_native")
+            if native is not None:
+                if isinstance(native, genai_types.Content):
+                    gemini_messages.append(native)
+                    continue
+                if isinstance(native, genai_types.Part):
+                    role = "model" if m.role == Role.ASSISTANT else "user"
+                    content = genai_types.Content(role=role, parts=[native])
+                    gemini_messages.append(content)
+                    continue
+            content = _to_gemini_message(m)
+            if content is not None:
+                m.metadata["_native"] = content
+                gemini_messages.append(content)
 
         params: dict[str, Any] = {
             "model": self._model,
@@ -32,9 +50,10 @@ class GeminiProvider(LLMProvider):
             **kwargs,
         }
         if system_instruction:
-            params["config"] = genai_types.GenerateContentConfig(system_instruction=system_instruction)
+            params["config"] = genai_types.GenerateContentConfig(
+                system_instruction=system_instruction,
+            )
         if tools:
-            # ponytail: Gemini uses a different tool schema format; convert if needed
             params.setdefault("config", genai_types.GenerateContentConfig())
             params["config"].tools = [_convert_tool(t) for t in tools]
 
@@ -56,6 +75,7 @@ class GeminiProvider(LLMProvider):
                             id=fc.id or fc.name,
                             name=fc.name,
                             arguments=dict(fc.args.items()) if fc.args else {},
+                            native=genai_types.Part(function_call=fc),
                         ))
 
         return text or "", tool_calls
@@ -69,13 +89,16 @@ def _get_system_instruction(messages: list[Message]) -> str | None:
     return "\n\n".join(parts) if parts else None
 
 
-def _to_gemini_message(message: Message) -> genai_types.Content:
+def _to_gemini_message(message: Message) -> genai_types.Content | None:
     role_map = {
         Role.USER: "user",
         Role.ASSISTANT: "model",
         Role.TOOL: "function",
     }
-    role = role_map.get(message.role, "user")
+    role = role_map.get(message.role)
+
+    if role is None:
+        return None
 
     if message.role == Role.TOOL:
         return genai_types.Content(

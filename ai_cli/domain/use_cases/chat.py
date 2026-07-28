@@ -36,12 +36,15 @@ class ChatUseCase:
 
         if tool_calls:
             for tc in tool_calls:
+                meta: dict[str, Any] = {"arguments": tc.arguments}
+                if tc.native is not None:
+                    meta["_native"] = tc.native
                 conversation.add_message(Message(
                     role=Role.ASSISTANT,
                     content="",
                     tool_call_id=tc.id,
                     tool_name=tc.name,
-                    metadata={"arguments": tc.arguments},
+                    metadata=meta,
                 ))
             conversation.add_message(Message(
                 role=Role.ASSISTANT,

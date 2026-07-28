@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -9,6 +9,7 @@ class ToolCall:
     id: str
     name: str
     arguments: dict[str, Any]
+    native: Any = field(default=None, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         return {
