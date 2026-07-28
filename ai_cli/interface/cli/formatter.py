@@ -33,6 +33,13 @@ def display_message(console: Console, message: Message) -> None:
         console.print(Panel(content, header=str(header), border_style=color))
         return
 
+    if message.role == Role.ASSISTANT and message.tool_call_id:
+        args = message.metadata.get("arguments", {})
+        display_text = f"🔧 {message.tool_name}({args})"
+        _content = Syntax(display_text, "python", word_wrap=True)
+        console.print(Panel(_content, header=str(header), border_style="blue"))
+        return
+
     if message.role == Role.ASSISTANT and message.content:
         md = Markdown(message.content)
         console.print(Panel(md, header=str(header), border_style="green"))
@@ -40,16 +47,6 @@ def display_message(console: Console, message: Message) -> None:
         console.print(Panel(message.content, header=str(header), border_style=color))
     else:
         console.print(Panel("...", header=str(header), border_style="dim"))
-
-
-def display_tool_call(console: Console, name: str, args: str) -> None:
-    console.print(
-        Panel(
-            Syntax(f"🔧 {name}({args})", "python", word_wrap=True),
-            title="tool call",
-            border_style="blue",
-        )
-    )
 
 
 def display_error(console: Console, message: str) -> None:

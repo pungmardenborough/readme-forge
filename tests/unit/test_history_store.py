@@ -1,5 +1,4 @@
 import tempfile
-from pathlib import Path
 
 from ai_cli.domain.entities.conversation import Conversation
 from ai_cli.domain.entities.message import Message, Role

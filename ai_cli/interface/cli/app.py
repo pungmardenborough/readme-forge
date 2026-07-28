@@ -1,15 +1,11 @@
 from __future__ import annotations
 
-from typing import Any
-
 from rich.console import Console
 from rich.prompt import Prompt
 from rich.rule import Rule
 
-from ...domain.entities.message import Message, Role
-from ...domain.entities.tool_call import ToolCall
+from ...domain.entities.message import Role
 from ...domain.use_cases.chat import ChatUseCase
-from ...domain.use_cases.tool_execution import ToolExecutionUseCase
 from ...infrastructure.config.settings import Settings
 from ...infrastructure.llm.factory import create_provider
 from ...infrastructure.logging.logger import setup_logger
@@ -19,7 +15,7 @@ from ..tools.edit_file import EditFileTool
 from ..tools.read_file import ReadFileTool
 from ..tools.registry import ToolRegistry
 from ..tools.search import SearchTool
-from .formatter import display_error, display_message, display_tool_call
+from .formatter import display_error, display_message
 
 
 class ChatApp:
@@ -35,9 +31,6 @@ class ChatApp:
 
         tools = [ReadFileTool(), EditFileTool(), BashTool(), SearchTool()]
         tool_registry = ToolRegistry(tools)
-        self._tool_executor = ToolExecutionUseCase(
-            tools={t.name: t for t in tools}
-        )
 
         self._chat_use_case = ChatUseCase(
             provider=provider,
@@ -45,7 +38,7 @@ class ChatApp:
             system_prompt=settings.system_prompt,
         )
 
-        self._provider = provider
+        self._tools_map = {t.name: t for t in tools}
         self._tools_schema = tool_registry.to_llm_schema()
         self._current_conversation_id: str | None = None
 
@@ -54,14 +47,14 @@ class ChatApp:
             user_input=query,
             conversation_id=self._current_conversation_id,
             tools_schema=self._tools_schema,
+            tools=self._tools_map,
         )
 
         self._current_conversation_id = conv.id
-        self._process_tool_calls(conv)
 
         for msg in conv.messages:
             if msg.role not in (Role.SYSTEM, Role.USER):
-                self._console.print(msg.content)
+                display_message(self._console, msg)
 
     def run_interactive(self) -> None:
         self._console.print(Rule("[bold]AI CLI Assistant[/bold]", style="cyan"))
@@ -84,10 +77,10 @@ class ChatApp:
                 user_input=user_input,
                 conversation_id=self._current_conversation_id,
                 tools_schema=self._tools_schema,
+                tools=self._tools_map,
             )
 
             self._current_conversation_id = conv.id
-            self._process_tool_calls(conv)
 
             for msg in conv.messages:
                 if msg.role not in (Role.SYSTEM, Role.USER):
@@ -131,35 +124,3 @@ class ChatApp:
                 display_error(self._console, "Usage: /load <conversation_id>")
         else:
             display_error(self._console, f"Unknown command: {command}")
-
-    def _process_tool_calls(self, conv: Any) -> None:
-        tool_messages = [
-            m for m in conv.messages
-            if m.role == Role.ASSISTANT and m.tool_call_id
-        ]
-        if not tool_messages:
-            return
-
-        for tm in tool_messages:
-            if tm.tool_name and tm.metadata.get("arguments"):
-                display_tool_call(self._console, tm.tool_name, str(tm.metadata["arguments"]))
-                tc = ToolCall(
-                    id=tm.tool_call_id or "",
-                    name=tm.tool_name,
-                    arguments=tm.metadata["arguments"],
-                )
-                result = self._tool_executor.execute(tc)
-                conv.add_message(Message(
-                    role=Role.TOOL,
-                    content=result,
-                    tool_call_id=tc.id,
-                    tool_name=tc.name,
-                ))
-
-        response, tool_calls = self._provider.chat(
-            messages=conv.messages,
-            tools=self._tools_schema,
-        )
-        if response:
-            conv.add_message(Message(role=Role.ASSISTANT, content=response))
-        self._repository.save(conv)

@@ -129,17 +129,15 @@ class TestFullFlow:
     @pytest.mark.skipif(not _has_api_key("openai"), reason="OPENAI_API_KEY not set")
     def test_chat_with_tool_execution(self, openai_settings):
         from ai_cli.domain.use_cases.chat import ChatUseCase
-        from ai_cli.domain.use_cases.tool_execution import ToolExecutionUseCase
         from ai_cli.infrastructure.persistence.history_store import JSONHistoryStore
-        from ai_cli.interface.tools.read_file import ReadFileTool
         from ai_cli.interface.tools.bash import BashTool
+        from ai_cli.interface.tools.read_file import ReadFileTool
 
         provider = create_provider(openai_settings)
         repo = JSONHistoryStore(history_dir=str(Path.cwd() / "chat_history"))
-        tools = {"read": ReadFileTool(), "bash": BashTool()}
+        tools_map = {"read": ReadFileTool(), "bash": BashTool()}
 
         chat_uc = ChatUseCase(provider=provider, repository=repo, system_prompt="You are a helpful assistant.")
-        tool_uc = ToolExecutionUseCase(tools=tools)
 
         tools_schema = [{
             "type": "function",
@@ -157,15 +155,8 @@ class TestFullFlow:
         conv = chat_uc.execute(
             user_input="Tell me what file 'requirements.txt' contains. Use the read tool.",
             tools_schema=tools_schema,
+            tools=tools_map,
         )
 
-        for msg in conv.messages:
-            if msg.role == Role.ASSISTANT and msg.tool_call_id and msg.metadata.get("arguments"):
-                from ai_cli.domain.entities.tool_call import ToolCall
-                tc = ToolCall(id=msg.tool_call_id, name=msg.tool_name or "", arguments=msg.metadata["arguments"])
-                result = tool_uc.execute(tc)
-                conv.add_message(Message(role=Role.TOOL, content=result, tool_call_id=tc.id, tool_name=tc.name))
-
-        if any(m.role == Role.TOOL for m in conv.messages):
-            final_response, _ = provider.chat(messages=conv.messages, tools=tools_schema)
-            assert final_response, "Expected final response after tool execution"
+        final_msgs = [m for m in conv.messages if m.role == Role.ASSISTANT and m.content]
+        assert any("requirements" in m.content.lower() for m in final_msgs)
