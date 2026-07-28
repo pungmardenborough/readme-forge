@@ -1,11 +1,17 @@
 # AI CLI Assistant
 
-[![CI](https://github.com/yourusername/ai-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/yourusername/ai-cli/actions/workflows/ci.yml)
+[![CI](https://github.com/pungmardenborough/AI-CLI-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/pungmardenborough/AI-CLI-Assistant/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
 A multi-provider AI coding assistant that runs in your terminal. Chat with OpenAI, Anthropic, or Gemini models, read and edit files, run commands — all without leaving the command line.
+
+## What's New in v1.1.0
+
+- **Native Gemini tool calling** — Fixed `400 INVALID_ARGUMENT` error caused by missing `thought_signature` in Gemini `FunctionCall` parts. Native `Content`/`Part` objects are now preserved between turns instead of being reconstructed from generic data.
+- **Recursive tool execution** — `ChatUseCase` now owns the tool execution loop, supporting recursive tool calls up to depth 5. Removed the separate `ToolExecutionUseCase`.
+- **Provider-agnostic native data** — `ToolCall.native` field allows providers to attach native SDK objects without leaking types into the domain layer.
 
 ## Features
 
@@ -28,7 +34,7 @@ pip install ai-cli
 ### From source
 
 ```bash
-git clone https://github.com/yourusername/ai-cli.git
+git clone https://github.com/pungmardenborough/AI-CLI-Assistant.git
 cd ai-cli
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\Activate.ps1
@@ -94,19 +100,23 @@ Once in the chat, the assistant can use these tools:
 
 ```
 ai_cli/
-├── domain/          # Enterprise business rules
-│   ├── entities/    # Core data structures
-│   ├── ports/       # Interface abstractions
-│   └── use_cases/   # Application-specific rules
-├── infrastructure/  # Framework & adapters
-│   ├── config/      # Environment configuration
-│   ├── llm/         # AI provider implementations
-│   ├── filesystem/  # File I/O operations
-│   ├── persistence/ # History storage
-│   └── logging/     # Structured logging
-└── interface/       # External interfaces
-    ├── cli/         # Terminal UI (Rich)
-    └── tools/       # Assistant tools
+├── domain/                 # Enterprise business rules
+│   ├── entities/           # Core data structures
+│   ├── ports/              # Interface abstractions
+│   └── use_cases/          # Application-specific rules
+│       └── chat.py         # Tool execution loop (recursive, depth=5)
+├── infrastructure/         # Framework & adapters
+│   ├── config/             # Environment configuration
+│   ├── llm/                # AI provider implementations
+│   │   ├── gemini_provider.py  # Native Content/Part preservation
+│   │   ├── openai_provider.py
+│   │   └── anthropic_provider.py
+│   ├── filesystem/
+│   ├── persistence/        # JSON conversation history
+│   └── logging/
+└── interface/              # External interfaces
+    ├── cli/                # Terminal UI (Rich)
+    └── tools/              # Assistant tools (read, edit, bash, search)
 ```
 
 ## Development
