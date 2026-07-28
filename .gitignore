@@ -5,28 +5,30 @@ __pycache__/
 dist/
 build/
 *.egg
-.pytest_cache/
-.coverage
-htmlcov/
-*.coverage
-
-# Environment
-.env
-.env.local
-*.env
+.venv/
+venv/
+env/
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Project specific
-chat_history/
-logs/
-*.log
+# Project
+.env
+*.bak
+
+# Coverage
+coverage/
+.coverage
+htmlcov/
+
+# Cache
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
